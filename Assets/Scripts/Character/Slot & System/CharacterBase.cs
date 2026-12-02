@@ -307,18 +307,6 @@ public abstract class CharacterBase : MonoBehaviour, IDamageable
 
 
     #region 데미지 & 상태이상 로직
-    public int CalDamage(SkillSO skill)
-    {
-        // 버프 증감 체크
-        int totalAttackPoint = attack + addAttackPoint;
-
-        // 데미지 계산 (공격 & 방어 포인트 차이로 인한 증감 계산 X) (버프 계산되었음!)
-        int damage = (int)(totalAttackPoint * skill.syncDatas[sync].motionValue);
-        damage = (int)(damage * (1 + (10 * addIncreaseDamage) * 0.01f));
-
-        return damage;
-    }
-
     /// <summary>
     /// 데미지 계산 로직 / 모든 데미지 계산 후 해당 함수 호출해야함!
     /// </summary>

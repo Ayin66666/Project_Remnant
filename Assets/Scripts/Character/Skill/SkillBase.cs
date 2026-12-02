@@ -13,13 +13,21 @@ public abstract class SkillBase : MonoBehaviour
 {
     [Header("---Setting---")]
     protected Coroutine useCoroutine;
+    private Coroutine coinActionCoroutine;
 
     [Header("---Runtime Data---")]
-    [SerializeField] protected int totalDamage;
-    [SerializeField] protected List<bool> coinToss;
+    /// <summary>
+    /// 조건을 만족하여 스킬 데미지에 영향을 줄 효과 리스트
+    /// </summary>
     [SerializeField] protected List<SkillEffectRuntimeData> effectRuntimeList;
-    [SerializeField] protected List<CharacterBase> targetList;
-
+    /// <summary>
+    /// 코인별로 동작 코루틴을 나눠서 저장한 List
+    /// </summary>
+    private List<IEnumerator> corList;
+    /// <summary>
+    /// 스킬 동작 데이터(타겟, 코인 파괴 여부, 코인 앞뒷면)
+    /// </summary>
+    protected SkillUseData useData;
 
     [Header("---Component---")]
     [SerializeField] protected Animator anim;
@@ -28,9 +36,6 @@ public abstract class SkillBase : MonoBehaviour
     [SerializeField] protected Transform targetMovePos;
     protected List<Action> originalActions;
     public SkillSO SkillSO => skillSO;
-
-    [Header("---Prefabs---")]
-    [SerializeField] protected List<GameObject> effects;
 
 
     #region 계산 & 효과 로직
@@ -154,6 +159,38 @@ public abstract class SkillBase : MonoBehaviour
     }
 
     /// <summary>
+    /// 해당 코인의 데미지 계산 후 반환
+    /// -> 즉시 타겟에세 전달하지 않는 이유는 데미지 연출(틱뎀)표현은 skill 스크립트에서 진행하기 때문
+    /// </summary>
+    protected AttackInfo ApplyDamage(int coinIndex, CharacterBase target)
+    {
+        // 계산을 위한 데이터 제작
+        CalInfo info = new CalInfo
+        {
+            attacker = character,
+            skill = skillSO,
+            coinValue = skillSO.syncDatas[character.Sync].coins[coinIndex].DamagePercent * 0.01f,
+            isFront = true,
+            isCritical = false,
+            isBreak = false,
+            actions = null,
+            defender = target
+        };
+
+        // 데미지 정보 제작
+        AttackInfo attackInfo = new AttackInfo
+        {
+            attackType = skillSO.attackType,
+            sinType = skillSO.sinType,
+            isCritical = false,
+            damage = DamageCalculator.CalculateDamage(info)
+        };
+
+        // 데미지 전달
+        return attackInfo;
+    }
+
+    /// <summary>
     /// 오리지널 액션을 호출하는 함수
     /// </summary>
     /// <param name="index"></param>
@@ -198,15 +235,14 @@ public abstract class SkillBase : MonoBehaviour
     /// </summary>
     public virtual void Use(SkillUseData useData)
     {
-        // 공격 시작
-        Reset();
+        // 동작 초기화
+        SkillReset();
+
+        // 데이터 세팅
         character.SetAttackState(true);
 
-        // 타겟 데이터 추가 - 임시
-        targetList.AddRange(useData.targets);
-
         // 적 위치 조절 (내 앞으로 이동)
-        foreach (CharacterBase ch in targetList)
+        foreach (CharacterBase ch in useData.targets)
         {
             ch.SetPos(targetMovePos);
         }
@@ -217,27 +253,45 @@ public abstract class SkillBase : MonoBehaviour
             ApplyEffect(skillSO.syncDatas[character.Sync].skillEffects[i], useData.targets);
         }
 
-        // 스킬의 총 데미지 계산
-        // (해당 데미지를 기반으로 CalCoinDamage() 함수에서 각 공격의 배율만큼 나눠서 사용함)
-        totalDamage = character.CalDamage(skillSO);
-
         // 공격 액션 동작
-        if (useCoroutine != null) StopCoroutine(useCoroutine);
-        useCoroutine = StartCoroutine(SkillAction(useData));
+        if(useCoroutine != null) StopCoroutine(useCoroutine);
+        useCoroutine = StartCoroutine(ActionCheck(useData));
     }
 
     /// <summary>
-    /// 기능 동작 코루틴
+    /// 코인 파괴 여부 체크 후 코인 별 동작 코루틴 호출 함수
     /// </summary>
-    protected abstract IEnumerator SkillAction(SkillUseData useData);
-
-    /// <summary>
-    /// 스킬 동작으로 인한 캐릭터 이동 호출 함수
-    /// </summary>
-    /// <param name="index"></param>
-    public virtual void Movement(int index)
+    /// <param name="useData"></param>
+    /// <returns></returns>
+    public IEnumerator ActionCheck(SkillUseData useData)
     {
-        // 세부 구현은 상속받은 스크립트에서 구현
+        // 데이터 세팅
+        this.useData = useData;
+
+        // 코인 개수만큼 체크
+        for (int i = 0; i < corList.Count; i++)
+        {
+            // 기존 코루틴 동작 정지(중복 호출 방지용)
+            if (coinActionCoroutine != null)
+                StopCoroutine(coinActionCoroutine);
+
+            // 코인 타입 체크
+            switch (skillSO.syncDatas[character.Sync].coins[i].Coin)
+            {
+                case CoinType.Normal:
+                    // 코인 파괴 여부 체크
+                    if (useData.coinToss[i]) continue;
+                    coinActionCoroutine = StartCoroutine(corList[i]);
+                    break;
+
+                case CoinType.Unbroken:
+                    coinActionCoroutine = StartCoroutine(corList[i]);
+                    break;
+            }
+
+            // 동작 대기 -> 코루틴 내에 동작이 끝날때까지 대기하는 로직이 들어가 있음!
+            yield return coinActionCoroutine;
+        }
     }
 
     /// <summary>
@@ -248,27 +302,29 @@ public abstract class SkillBase : MonoBehaviour
         // 지금은 0번 타겟으로 기준을 잡고 있으나
         // 공격 도중 적이 죽을 경우 다음 타겟으로 전환해줘야하니
         // 타겟 List에서 체크해서 비어있거나 죽었다면 다음 타겟을 기준으로 하게 만들어야 함!
-        CharacterBase.Facing fa = (character.transform.position.x - targetList[0].transform.position.x) > 0 ? 
+        CharacterBase.Facing fa = (character.transform.position.x - useData.targets[0].transform.position.x) > 0 ? 
         CharacterBase.Facing.Left : CharacterBase.Facing.Right;
         character.SetFacing(fa);
     }
 
     /// <summary>
-    /// 동작 초기화 - 혹시 모를 상황 대비
+    /// 동작 초기화
     /// </summary>
-    public virtual void Reset()
+    public virtual void SkillReset()
     {
-        // 데미지 초기화
-        totalDamage = 0;
+        // 스킬 동작 정지
+        if(useCoroutine != null) StopCoroutine(useCoroutine);
+        if (coinActionCoroutine != null) StopCoroutine(coinActionCoroutine);
 
-        // 이펙트 종료
-        foreach (var obj in effects)
-        {
-            obj.SetActive(false);
-        }
+        // 적용 효과 리스트 초기화
+        effectRuntimeList = null;
 
-        // 타겟 리스트 초기화
-        targetList.Clear();
+        // 스킬 사용 데이터 초기화
+        useData.isCoinDestroy.Clear();
+        useData.targets.Clear();
+        useData.coinToss.Clear();
+
+        // 이펙트 초기화는 override해서 진행
     }
     #endregion
 }
@@ -278,6 +334,16 @@ public abstract class SkillBase : MonoBehaviour
 public struct SkillUseData
 {
     [Header("---Use Data---")]
+    /// <summary>
+    /// 공격 대상
+    /// </summary>
     public List<CharacterBase> targets;
+    /// <summary>
+    /// 코인 파괴 여부
+    /// </summary>
     public List<bool> isCoinDestroy;
+    /// <summary>
+    /// 코인 앞뒷면 여부 (앞면 : true, 뒷면 : false)
+    /// </summary>
+    public List<bool> coinToss;
 }

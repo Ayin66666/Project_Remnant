@@ -1,6 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
-using Unity.VisualScripting.FullSerializer;
 using UnityEngine;
 
 
@@ -8,21 +6,13 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
 {
     [Header("---Setting---")]
     [SerializeField] private Transform[] movePos;
-    private SkillUseData data;
 
-    protected override IEnumerator SkillAction(SkillUseData useData)
+    // 적을 지나치며 강한 일격
+    // 뒤로 후려차며 2타
+    // 데미지 분배는 1타(40%) + 1타(60%)
+
+    private IEnumerator Coin1()
     {
-        // 적을 지나치며 강한 일격
-        // 뒤로 후려차며 2타
-        // 데미지 분배는 1타(40%) + 1타(60%)
-
-
-        // --- 동작 로직 ---
-        data = useData;
-
-        // 바라보는 방향 전환
-        SetFacing();
-
         // 1타 - 공격하며 뒤로 넘어가기(40%)
         bool isAttack = false;
         Vector3 startPos = character.transform.position;
@@ -35,23 +25,31 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
 
             if (timer > 0.5f && !isAttack)
             {
+                // 1타 (40%)
                 isAttack = true;
-                Attack1();
+                for (int i = 0; i < useData.targets.Count; i++)
+                {
+                    AttackInfo info = ApplyDamage(0, useData.targets[i]);
+                    useData.targets[i].TakeDamage(info);
+                }
             }
 
             yield return null;
         }
 
+        // 딜레이
+        yield return new WaitForSeconds(0.15f);
+    }
+
+    private IEnumerator Coin2()
+    {
         // 바라보는 방향 전환
         SetFacing();
 
-        // 딜레이
-        yield return new WaitForSeconds(0.15f);
-
         // 2타 - 뒤로 후려차기(60%)
-        startPos = character.transform.position;
-        endPos = movePos[1].transform.position;
-        timer = 0;
+        Vector3 startPos = character.transform.position;
+        Vector3 endPos = movePos[1].transform.position;
+        float timer = 0;
         while (timer < 1)
         {
             timer += Time.deltaTime / 0.15f;
@@ -59,42 +57,37 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
 
             yield return null;
         }
-        Attack2();
-    }
 
-
-    private void Attack1() // -> 이 기능 통합해서 하나의 함수로 만드는게 더 좋지 않나?
-    {
-        // 1타 (40%)
-        for (int i = 0; i < data.targets.Count; i++)
-        {
-            // 계산을 위한 데이터 제작
-            CalInfo info = new CalInfo
-            {
-                attacker = character,
-                skill = skillSO,
-                coinValue = skillSO.syncDatas[character.Sync].coins[0].DamagePercent * 0.01f,
-                isFront = true,
-                isCritical = false,
-                isBreak = false,
-                actions = null,
-                defender = data.targets[i]
-            };
-
-            // 데미지 정보 제작 후 공격 대상에게 전달
-            AttackInfo attackInfo = new AttackInfo
-            {
-                attackType = skillSO.attackType,
-                sinType = skillSO.sinType,
-                isCritical = false,
-                damage = DamageCalculator.CalculateDamage(info)
-            };
-            data.targets[i].TakeDamage(attackInfo);
-        }
-    }
-
-    private void Attack2()
-    {
         // 2타 (60%)
+        // 단일 공격 - 데미지 
+        for (int i = 0; i < useData.targets.Count; i++)
+        {
+            AttackInfo info = ApplyDamage(1, useData.targets[i]);
+            StartCoroutine(DCor(info, useData.targets[i]));
+        }
+
+        // 이펙트 딜레이
+        yield return new WaitForSeconds(0.4f);
+    }
+
+    private IEnumerator DCor(AttackInfo info, CharacterBase target)
+    {
+        // 강한 1타(60%)
+        int oDamage = info.damage;
+        info.damage = (int)(oDamage * 0.6f);
+        target.TakeDamage(info);
+
+        // 딜레이
+        yield return new WaitForSeconds(0.1f);
+
+        // 후폭풍 5타(40 / 5%)
+        info.damage = oDamage / 5;
+        for (int i = 0; i < 5; i++)
+        {
+            target.TakeDamage(info);
+
+            // 다음 데미지 딜레이
+            yield return new WaitForSeconds(0.05f);
+        }
     }
 }

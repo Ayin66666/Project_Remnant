@@ -85,7 +85,7 @@ public class Character_RuinsFixerMurris : PlayerCharacter
             SkillUseData data = new SkillUseData()
             {
                 targets = new List<CharacterBase>() { testTarget },
-                isCoinDestroy = new List<bool>() { false, false }
+                isCoinDestroy = new List<bool>() { false, true }
             };
 
             skill1[0].Use(data);

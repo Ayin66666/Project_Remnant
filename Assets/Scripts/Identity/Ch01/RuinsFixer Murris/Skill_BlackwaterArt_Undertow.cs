@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using DG.Tweening;
 
 
 public class Skill_BlackwaterArt_Undertow : SkillBase
@@ -11,7 +10,7 @@ public class Skill_BlackwaterArt_Undertow : SkillBase
     [SerializeField] private List<Transform> movePos;
 
     // 1타 100% 데미지 비율
-    protected override IEnumerator SkillAction(SkillUseData useData)
+    protected IEnumerator SkillAction(SkillUseData useData)
     {
         // 데미지 분배는 1타(50%) + 5타(10% x5)
 
@@ -38,7 +37,7 @@ public class Skill_BlackwaterArt_Undertow : SkillBase
             if (timer > 0.5f && !isAttack)
             {
                 isAttack = true;
-                Attack1_1();
+                // Attack1_1();
             }
 
             timer += Time.deltaTime / 0.35f;
@@ -47,71 +46,10 @@ public class Skill_BlackwaterArt_Undertow : SkillBase
         }
 
         // 추가타 호출
-        yield return StartCoroutine(Attack1_2());
+        // yield return StartCoroutine(Attack1_2());
         // anim.SetBool("isSkill_1-2", false);
 
         // 공격 종료
         character.SetAttackState(false);
-    }
-
-    /// <summary>
-    /// 1타 - 50% 1회
-    /// </summary>
-    public void Attack1_1()
-    {
-        /*
-        // 이펙트 - 후려치며 폭팔하는 이펙트
-        effects[0].SetActive(true);
-
-        // 데미지 계산
-        AttackInfo info = new AttackInfo()
-        {
-            sinType = SinType.Lust,
-            attackType = AttackType.None,
-            isUseDamageCal = false,
-            isCritical = isCri,
-            attackPoint = character.GetStat().aPoint,
-            damage = totalDamage / 2,
-        };
-
-        foreach (CharacterBase target in targetList)
-        {
-            target.TakeDamage(info);
-        }
-        */
-    }
-
-    /// <summary>
-    /// Attack1_2() 의 세부동작 코루틴 (데미지 부여)
-    /// </summary>
-    /// <returns></returns>
-    private IEnumerator Attack1_2()
-    {
-        // 이펙트 - 후폭풍
-        effects[1].SetActive(true);
-        /*
-        // 데미지 계산
-        AttackInfo info = new AttackInfo()
-        {
-            sinType = SinType.Lust,
-            attackType = AttackType.None,
-            isUseDamageCal = false,
-            isCritical = isCri,
-            attackPoint = character.GetStat().aPoint,
-            damage = totalDamage / 5,
-        };
-
-        for (int i = 0; i < 5; i++)
-        {
-            foreach (CharacterBase target in targetList)
-            {
-                target.TakeDamage(info);
-            }
-
-            // 딜레이
-            yield return new WaitForSeconds(0.05f);
-        }
-        */
-        yield return new WaitWhile(() => effects[1].activeSelf == false);
     }
 }
