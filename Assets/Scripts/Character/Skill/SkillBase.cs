@@ -23,7 +23,7 @@ public abstract class SkillBase : MonoBehaviour
     /// <summary>
     /// 코인별로 동작 코루틴을 나눠서 저장한 List
     /// </summary>
-    private List<IEnumerator> corList;
+    protected List<IEnumerator> corList;
     /// <summary>
     /// 스킬 동작 데이터(타겟, 코인 파괴 여부, 코인 앞뒷면)
     /// </summary>
@@ -162,7 +162,7 @@ public abstract class SkillBase : MonoBehaviour
     /// 해당 코인의 데미지 계산 후 반환
     /// -> 즉시 타겟에세 전달하지 않는 이유는 데미지 연출(틱뎀)표현은 skill 스크립트에서 진행하기 때문
     /// </summary>
-    protected AttackInfo ApplyDamage(int coinIndex, CharacterBase target)
+    protected AttackInfo MakeDamageInfo(int coinIndex, CharacterBase target)
     {
         // 계산을 위한 데이터 제작
         CalInfo info = new CalInfo
@@ -253,9 +253,12 @@ public abstract class SkillBase : MonoBehaviour
             ApplyEffect(skillSO.syncDatas[character.Sync].skillEffects[i], useData.targets);
         }
 
+        // 데이터 세팅
+        this.useData = useData;
+
         // 공격 액션 동작
-        if(useCoroutine != null) StopCoroutine(useCoroutine);
-        useCoroutine = StartCoroutine(ActionCheck(useData));
+        if (useCoroutine != null) StopCoroutine(useCoroutine);
+        useCoroutine = StartCoroutine(SkillAction(useData));
     }
 
     /// <summary>
@@ -263,11 +266,8 @@ public abstract class SkillBase : MonoBehaviour
     /// </summary>
     /// <param name="useData"></param>
     /// <returns></returns>
-    public IEnumerator ActionCheck(SkillUseData useData)
+    public IEnumerator SkillAction(SkillUseData useData)
     {
-        // 데이터 세팅
-        this.useData = useData;
-
         // 코인 개수만큼 체크
         for (int i = 0; i < corList.Count; i++)
         {
@@ -299,10 +299,25 @@ public abstract class SkillBase : MonoBehaviour
     /// </summary>
     public void SetFacing()
     {
-        // 지금은 0번 타겟으로 기준을 잡고 있으나
-        // 공격 도중 적이 죽을 경우 다음 타겟으로 전환해줘야하니
-        // 타겟 List에서 체크해서 비어있거나 죽었다면 다음 타겟을 기준으로 하게 만들어야 함!
-        CharacterBase.Facing fa = (character.transform.position.x - useData.targets[0].transform.position.x) > 0 ? 
+        // 바라볼 대상 오브젝트 설정
+        // (0번이 메인 타겟인데 사망했을 경우, 다음 타겟을 메인으로 잡는 로직)
+        Transform target = null;
+        for(int i = 0; i < useData.targets.Count; i++)
+        {
+            if (useData.targets[i] != null)
+            {
+                target = useData.targets[i].transform;
+                break;
+            }
+        }
+
+        if(target == null)
+        {
+            Debug.LogError("타겟이 존재하지 않아 바라보는 방향을 설정할 수 없음");
+            return;
+        }
+
+        CharacterBase.Facing fa = (character.transform.position.x - target.position.x) > 0 ? 
         CharacterBase.Facing.Left : CharacterBase.Facing.Right;
         character.SetFacing(fa);
     }

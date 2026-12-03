@@ -9,7 +9,14 @@ public class Skill_BlackwaterArt_Undertow : SkillBase
     [Header("---Skill Setting---")]
     [SerializeField] private List<Transform> movePos;
 
+    private void Start()
+    {
+        // 코인 코루틴 제작 후 List에 추가 필요
+        // corList.Add(action);
+    }
+
     // 1타 100% 데미지 비율
+    // -> 해당 로직 변경 필요(기존 코루틴 오버라이드 없어짐)
     protected IEnumerator SkillAction(SkillUseData useData)
     {
         // 데미지 분배는 1타(50%) + 5타(10% x5)

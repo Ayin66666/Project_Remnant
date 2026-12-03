@@ -4,13 +4,25 @@ using UnityEngine;
 
 public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
 {
-    [Header("---Setting---")]
+    [Header("---Skill Setting---")]
     [SerializeField] private Transform[] movePos;
+    [SerializeField] private GameObject rushEffect1;
+    [SerializeField] private GameObject rushEffect2;
 
     // 적을 지나치며 강한 일격
     // 뒤로 후려차며 2타
     // 데미지 분배는 1타(40%) + 1타(60%)
+    private void Start()
+    {
+        // 코인 코루틴 List에 추가하는 로직
+        corList.Add(Coin1());
+        corList.Add(Coin2());
+    }
 
+    /// <summary>
+    /// 1번 코인 동작 코루틴 (40% 데미지)
+    /// </summary>
+    /// <returns></returns>
     private IEnumerator Coin1()
     {
         // 1타 - 공격하며 뒤로 넘어가기(40%)
@@ -23,13 +35,16 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
             timer += Time.deltaTime / 0.35f;
             character.transform.position = Vector3.Lerp(startPos, endPos, timer);
 
+            if(rushEffect1 != null) 
+                rushEffect1.SetActive(true);
+
             if (timer > 0.5f && !isAttack)
             {
                 // 1타 (40%)
                 isAttack = true;
                 for (int i = 0; i < useData.targets.Count; i++)
                 {
-                    AttackInfo info = ApplyDamage(0, useData.targets[i]);
+                    AttackInfo info = MakeDamageInfo(0, useData.targets[i]);
                     useData.targets[i].TakeDamage(info);
                 }
             }
@@ -41,6 +56,10 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
         yield return new WaitForSeconds(0.15f);
     }
 
+    /// <summary>
+    /// 2번 코인 동작 코루틴 (60% 데미지 / 단일 60 & 후폭풍 5타 40%)
+    /// </summary>
+    /// <returns></returns>
     private IEnumerator Coin2()
     {
         // 바라보는 방향 전환
@@ -62,7 +81,7 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
         // 단일 공격 - 데미지 
         for (int i = 0; i < useData.targets.Count; i++)
         {
-            AttackInfo info = ApplyDamage(1, useData.targets[i]);
+            AttackInfo info = MakeDamageInfo(1, useData.targets[i]);
             StartCoroutine(DCor(info, useData.targets[i]));
         }
 
@@ -70,6 +89,12 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
         yield return new WaitForSeconds(0.4f);
     }
 
+    /// <summary>
+    /// 후폭풍 데미지 전달을 위한 코루틴
+    /// </summary>
+    /// <param name="info"></param>
+    /// <param name="target"></param>
+    /// <returns></returns>
     private IEnumerator DCor(AttackInfo info, CharacterBase target)
     {
         // 강한 1타(60%)
