@@ -23,7 +23,7 @@ public abstract class SkillBase : MonoBehaviour
     /// <summary>
     /// 코인별로 동작 코루틴을 나눠서 저장한 List
     /// </summary>
-    protected List<IEnumerator> corList;
+    protected List<IEnumerator> corList = new List<IEnumerator>();
     /// <summary>
     /// 스킬 동작 데이터(타겟, 코인 파괴 여부, 코인 앞뒷면)
     /// </summary>

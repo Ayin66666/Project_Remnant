@@ -47,13 +47,17 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
                     AttackInfo info = MakeDamageInfo(0, useData.targets[i]);
                     useData.targets[i].TakeDamage(info);
                 }
+
+                // 카메라 효과
+                CameraManager.instance.CamShake(0.1f, 1f);
+                CameraManager.instance.Zoom(5f, 0.5f);
             }
 
             yield return null;
         }
 
         // 딜레이
-        yield return new WaitForSeconds(0.15f);
+        yield return new WaitForSeconds(0.3f);
     }
 
     /// <summary>
