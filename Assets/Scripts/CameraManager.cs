@@ -1,6 +1,6 @@
+using Cinemachine;
 using System.Collections;
 using UnityEngine;
-using Cinemachine;
 
 
 public class CameraManager : MonoBehaviour
@@ -48,6 +48,7 @@ public class CameraManager : MonoBehaviour
     /// <param name="target"></param>
     public void SetLookTarget(bool isLook, GameObject target)
     {
+        Debug.Log($"카메라 타겟 세팅 : {isLook} / {target}");
         virtualCam.m_Follow = isLook ? target.transform : null;
     }
 
@@ -61,19 +62,21 @@ public class CameraManager : MonoBehaviour
     {
         if (camZoomCoroutine != null) StopCoroutine(camZoomCoroutine);
         camZoomCoroutine = StartCoroutine(CorZoom(zoomAmount, duration));
+
+        Debug.Log($"카메라 줌인 세팅 : {zoomAmount} / {duration}");
     }
     private IEnumerator CorZoom(float zoomAmount, float duration)
     {
         float timer = 0;
-        float start = virtualCam.m_Lens.FieldOfView;
+        float start = virtualCam.m_Lens.OrthographicSize;
         while (timer < 1)
         {
             timer += Time.deltaTime / duration;
-            virtualCam.m_Lens.FieldOfView = Mathf.Lerp(start, zoomAmount, timer);
+            virtualCam.m_Lens.OrthographicSize = Mathf.Lerp(start, zoomAmount, timer);
             yield return null;
         }
 
-        virtualCam.m_Lens.FieldOfView = zoomAmount;
+        virtualCam.m_Lens.OrthographicSize = zoomAmount;
     }
 
 
@@ -86,6 +89,8 @@ public class CameraManager : MonoBehaviour
     {
         if (camMoveCoroutine != null) StopCoroutine(camMoveCoroutine);
         camMoveCoroutine = StartCoroutine(CorCamMove(targetPos, duration));
+
+        Debug.Log($"카메라 이동 세팅 : {targetPos} / {duration}");
     }
     private IEnumerator CorCamMove(Transform targetPos, float duration)
     {
@@ -115,7 +120,9 @@ public class CameraManager : MonoBehaviour
     public void CamShake(float duration, float power)
     {
         if (camShakeCoroutine != null) StopCoroutine(camShakeCoroutine);
-        camShakeCoroutine = StartCoroutine(CorCamShake(power, duration));
+        camShakeCoroutine = StartCoroutine(CorCamShake(duration, power));
+
+        Debug.Log($"카메라 흔들기 세팅 : {duration} / {power}");
     }
     private IEnumerator CorCamShake(float duration, float power)
     {

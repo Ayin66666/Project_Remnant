@@ -23,11 +23,11 @@ public abstract class SkillBase : MonoBehaviour
     /// <summary>
     /// 코인별로 동작 코루틴을 나눠서 저장한 List
     /// </summary>
-    protected List<IEnumerator> corList = new List<IEnumerator>();
+    protected List<Func<IEnumerator>> corList = new List<Func<IEnumerator>>();
     /// <summary>
     /// 스킬 동작 데이터(타겟, 코인 파괴 여부, 코인 앞뒷면)
     /// </summary>
-    protected SkillUseData useData;
+    [SerializeField] protected SkillUseData useData;
 
     [Header("---Component---")]
     [SerializeField] protected Animator anim;
@@ -235,11 +235,20 @@ public abstract class SkillBase : MonoBehaviour
     /// </summary>
     public virtual void Use(SkillUseData useData)
     {
+        // 체크
+        if(useData.coinToss == null || useData.isCoinDestroy == null || useData.targets == null)
+        {
+            Debug.LogError($"데이터가 온전하지 않아 스킬 동작 불가 {useData.coinToss} / {useData.isCoinDestroy} / {useData.targets}");
+            return;
+        }
+
         // 동작 초기화
         SkillReset();
 
         // 데이터 세팅
+        this.useData = useData;
         character.SetAttackState(true);
+        character.characterUI.skillUI.SetUp(true, character.Sync, skillSO);
 
         // 적 위치 조절 (내 앞으로 이동)
         foreach (CharacterBase ch in useData.targets)
@@ -253,9 +262,6 @@ public abstract class SkillBase : MonoBehaviour
             ApplyEffect(skillSO.syncDatas[character.Sync].skillEffects[i], useData.targets);
         }
 
-        // 데이터 세팅
-        this.useData = useData;
-
         // 공격 액션 동작
         if (useCoroutine != null) StopCoroutine(useCoroutine);
         useCoroutine = StartCoroutine(SkillAction(useData));
@@ -268,11 +274,16 @@ public abstract class SkillBase : MonoBehaviour
     /// <returns></returns>
     public IEnumerator SkillAction(SkillUseData useData)
     {
+        Debug.Log("스킬 동작 시작");
+        Debug.Log($"코인 개수 : {corList.Count}");
+
         // 코인 개수만큼 체크
         for (int i = 0; i < corList.Count; i++)
         {
+            Debug.Log($"{corList.Count}번 코인 동작 호출");
+
             // 기존 코루틴 동작 정지(중복 호출 방지용)
-            if (coinActionCoroutine != null)
+            if (coinActionCoroutine != null) 
                 StopCoroutine(coinActionCoroutine);
 
             // 코인 타입 체크
@@ -280,12 +291,14 @@ public abstract class SkillBase : MonoBehaviour
             {
                 case CoinType.Normal:
                     // 코인 파괴 여부 체크
-                    if (useData.coinToss[i]) continue;
-                    coinActionCoroutine = StartCoroutine(corList[i]);
+                    if (useData.isCoinDestroy[i]) 
+                        continue;
+                    else
+                        coinActionCoroutine = StartCoroutine(corList[i]());
                     break;
 
                 case CoinType.Unbroken:
-                    coinActionCoroutine = StartCoroutine(corList[i]);
+                    coinActionCoroutine = StartCoroutine(corList[i]());
                     break;
             }
 
@@ -332,7 +345,7 @@ public abstract class SkillBase : MonoBehaviour
         if (coinActionCoroutine != null) StopCoroutine(coinActionCoroutine);
 
         // 적용 효과 리스트 초기화
-        effectRuntimeList = null;
+        effectRuntimeList.Clear();
 
         // 스킬 사용 데이터 초기화
         useData.isCoinDestroy.Clear();

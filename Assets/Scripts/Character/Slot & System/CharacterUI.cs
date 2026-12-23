@@ -24,7 +24,7 @@ public class CharacterUI : MonoBehaviour
     [SerializeField] private GameObject effectIconPrefab;
 
     [Header("---Skill UI---")]
-    [SerializeField] private SkillResuitUI skillUI;
+    public SkillResuitUI skillUI;
 
 
     #region Status
@@ -106,7 +106,7 @@ public class CharacterUI : MonoBehaviour
     #region Skill
     public void SetSkillUI(bool isOn, int sync, SkillSO so)
     {
-        skillUI.SetUI(isOn, sync, so);
+        skillUI.SetUp(isOn, sync, so);
     }
     #endregion
 }

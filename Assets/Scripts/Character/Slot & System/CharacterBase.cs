@@ -476,7 +476,7 @@ public abstract class CharacterBase : MonoBehaviour, IDamageable
     /// <param name="data"></param>
     public void AddEffect(EffectRuntimeData data)
     {
-        Debug.Log($"호출 : 이펙트 추가 {data.effectSO.EffectName} / {data.power} / {data.count}");
+        Debug.Log($"이펙트 추가 : {data.effectSO.EffectName} / {data.power} / {data.count}");
 
         // 이펙트 데이터 체크
         if (data.effectSO.Category == EffectBaseSO.EffectCategory.Public)

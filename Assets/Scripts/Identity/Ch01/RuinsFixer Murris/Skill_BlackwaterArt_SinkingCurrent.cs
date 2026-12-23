@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using DG.Tweening;
 
 
 public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
@@ -15,8 +16,8 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
     private void Start()
     {
         // 코인 코루틴 List에 추가하는 로직
-        corList.Add(Coin1());
-        corList.Add(Coin2());
+        corList.Add(Coin1);
+        corList.Add(Coin2);
     }
 
     /// <summary>
@@ -25,6 +26,12 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
     /// <returns></returns>
     private IEnumerator Coin1()
     {
+        // 대상 바라보기
+        SetFacing();
+
+        // 자신을 주시 대상으로 설정
+        CameraManager.instance.SetLookTarget(true, character.gameObject);
+
         // 1타 - 공격하며 뒤로 넘어가기(40%)
         bool isAttack = false;
         Vector3 startPos = character.transform.position;
@@ -32,7 +39,7 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
         float timer = 0;
         while (timer < 1)
         {
-            timer += Time.deltaTime / 0.35f;
+            timer += Time.deltaTime / 0.15f;
             character.transform.position = Vector3.Lerp(startPos, endPos, timer);
 
             if(rushEffect1 != null) 
@@ -49,15 +56,15 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
                 }
 
                 // 카메라 효과
-                CameraManager.instance.CamShake(0.1f, 1f);
-                CameraManager.instance.Zoom(5f, 0.5f);
+                CameraManager.instance.CamShake(0.25f, 3f);
+                CameraManager.instance.Zoom(4f, 0.15f);
             }
 
             yield return null;
         }
 
         // 딜레이
-        yield return new WaitForSeconds(0.3f);
+        yield return new WaitForSeconds(0.5f);
     }
 
     /// <summary>
@@ -66,7 +73,7 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
     /// <returns></returns>
     private IEnumerator Coin2()
     {
-        // 바라보는 방향 전환
+        // 대상 바라보기
         SetFacing();
 
         // 2타 - 뒤로 후려차기(60%)
@@ -75,11 +82,15 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
         float timer = 0;
         while (timer < 1)
         {
-            timer += Time.deltaTime / 0.15f;
+            timer += Time.deltaTime / 0.075f;
             character.transform.position = Vector3.Lerp(startPos, endPos, timer);
 
             yield return null;
         }
+
+        // 카메라 효과
+        CameraManager.instance.CamShake(0.25f, 5f);
+        CameraManager.instance.Zoom(6f, 0.15f);
 
         // 2타 (60%)
         // 단일 공격 - 데미지 
@@ -91,6 +102,9 @@ public class Skill_BlackwaterArt_SinkingCurrent : SkillBase
 
         // 이펙트 딜레이
         yield return new WaitForSeconds(0.4f);
+
+        // 주시 대상 해제
+        CameraManager.instance.SetLookTarget(false, null);
     }
 
     /// <summary>
